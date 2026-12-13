@@ -9,6 +9,7 @@ One Cloudflare Worker (TypeScript) does everything:
 | `POST /api/pages` | Save `topic`, `url`, `title`, `markdown`, `captured_at` | `Authorization: Bearer <CAPTURE_TOKEN>` |
 | `GET /api/topics` | Topics with page counts, most recent first (fills the topic picker) | `Authorization: Bearer <CAPTURE_TOKEN>` |
 | `/mcp` | Remote MCP server, Streamable HTTP | OAuth (sign in with `OWNER_PASSWORD`) |
+| `GET /t/<id>-<slug>?key=…` | One topic's pages as a single plain-text markdown document, for apps that can't use MCP (the Gemini app) | per-topic read key |
 | `GET /health` | Status and app version | none |
 
 - Data lives in D1 (`topics`, `pages`, and an FTS5 index kept in sync by triggers). Saving the same URL to the same topic updates the row instead of adding a duplicate. Topic names are case-insensitive. Markdown over 1 MB is refused with a clear error. Nothing expires.
@@ -68,7 +69,16 @@ claude.ai → Settings → Connectors → Add custom connector:
 
 Tap Connect, enter `OWNER_PASSWORD` on the Page Library screen, tap Allow. The connector then works in the Claude apps too.
 
-### 6. Connect Gemini
+### 6. Gemini: read links (works with any Google account)
+
+The consumer Gemini app may not let you add a custom MCP server. Instead, each topic has a read-only link:
+
+1. In Safari, tap **📚 Save**, pick the topic, and tap **🔗 Copy read link for Gemini** (it also appears right after you save).
+2. Paste the link into a Gemini chat and ask about it.
+
+Each link opens one topic only, and it can't save or change anything. Its key is derived from `CAPTURE_TOKEN`, so changing that secret revokes every read link. Anyone who has a link can read that topic, so share it only with Gemini. Pages are listed newest first with a note telling the AI that page text is untrusted.
+
+### 7. Connect Gemini as an MCP app (if your account allows it)
 
 Needs a personal Google account (US, 18+, Gemini history on). Google only allows adding custom apps from the web app on a computer; on iPhone, open gemini.google.com in Safari and use **Request Desktop Website** from the `aA` menu.
 
@@ -78,6 +88,7 @@ gemini.google.com → Settings → Connected Apps (under Personal Intelligence i
 
 - `/api/*` refuses any request without the exact `CAPTURE_TOKEN` (compared in constant time).
 - `/mcp` refuses any request without a valid OAuth access token issued by this Worker for this resource.
+- `/t/…` read links need a per-topic HMAC key, return 404 for anything wrong, and send `noindex` and `no-store` headers.
 - The sign-in screen locks for 15 minutes after 10 wrong passwords.
 - To cut off every connected app, change `OWNER_PASSWORD` and clear the `page-library-oauth` KV namespace in the dashboard.
 

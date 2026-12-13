@@ -1,4 +1,5 @@
-import { MAX_MARKDOWN_BYTES, MAX_TOPIC_LENGTH, listTopics, normalizeTopic, savePage } from './db';
+import { MAX_MARKDOWN_BYTES, MAX_TOPIC_LENGTH, getTopic, listTopics, normalizeTopic, savePage } from './db';
+import { readUrl } from './readlinks';
 import type { Env } from './env';
 import { CORS_HEADERS, json, safeEqual } from './util';
 
@@ -18,14 +19,15 @@ async function authorized(request: Request, env: Env): Promise<boolean> {
 /** Handles /api/* for the Safari userscript. */
 export async function handleApi(request: Request, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
-  const { pathname } = new URL(request.url);
+  const { pathname, origin } = new URL(request.url);
 
   if (!env.CAPTURE_TOKEN) return err(500, 'CAPTURE_TOKEN secret is not set on the Worker.');
   if (!(await authorized(request, env))) return err(401, 'Missing or wrong capture token.');
 
   if (pathname === '/api/topics' && request.method === 'GET') {
     const topics = await listTopics(env.DB, 200);
-    return json({ ok: true, topics }, 200, CORS_HEADERS);
+    const withLinks = await Promise.all(topics.map(async (t) => ({ ...t, read_url: await readUrl(env, origin, t) })));
+    return json({ ok: true, topics: withLinks }, 200, CORS_HEADERS);
   }
 
   if (pathname === '/api/pages' && request.method === 'POST') {
@@ -62,7 +64,9 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     const captured_at = Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
 
     const saved = await savePage(env.DB, { topic, url, title, markdown, captured_at });
-    return json({ ok: true, ...saved, bytes }, saved.created ? 201 : 200, CORS_HEADERS);
+    const topicRow = await getTopic(env.DB, saved.topic);
+    const read_url = topicRow ? await readUrl(env, origin, topicRow) : undefined;
+    return json({ ok: true, ...saved, bytes, read_url }, saved.created ? 201 : 200, CORS_HEADERS);
   }
 
   return err(404, 'Not found.');
