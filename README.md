@@ -31,7 +31,7 @@ To rebuild them elsewhere: dash.cloudflare.com → Storage & Databases → D1 �
 ### 2. Connect the repo with Workers Builds
 
 1. dash.cloudflare.com → Workers & Pages → Create → Import a repository → pick `cobiadigital/agent-context-db`.
-2. Project name: `page-library` (it must match `name` in `wrangler.jsonc`).
+2. Project name: `agent-context-db` (it must match `name` in `wrangler.jsonc`).
 3. Build command: leave empty (or `npm ci`).
 4. Deploy command: `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
 5. Production branch: `main`. Save and deploy.
@@ -40,7 +40,7 @@ The deploy command applies any new migration in `migrations/` before each deploy
 
 ### 3. Add the two secrets (once)
 
-Workers & Pages → `page-library` → Settings → Variables and Secrets → Add, type **Secret**:
+Workers & Pages → `agent-context-db` → Settings → Variables and Secrets → Add, type **Secret**:
 
 | Name | What it is |
 | --- | --- |
@@ -49,13 +49,13 @@ Workers & Pages → `page-library` → Settings → Variables and Secrets → Ad
 
 A quick way to make the token on iPhone: in the Passwords app, add a new password for "page-library" and use the strong password it suggests. Keep it there so you can paste it into the userscript settings. Secrets survive every redeploy, so you never enter them again.
 
-Check `https://page-library.<your-subdomain>.workers.dev/health` shows `"ok": true` and the version.
+Check `https://agent-context-db.<your-subdomain>.workers.dev/health` shows `"ok": true` and the version.
 
 ### 4. Install the userscript
 
 1. Open `save-to-page-library.js` from cut-userscripts in the Userscripts app (or save it into the Userscripts folder).
 2. Open any page in Safari and tap **📚 Save** (bottom right, above Copy Text).
-3. The first time, the panel opens on Settings: enter the Worker URL (`https://page-library.<your-subdomain>.workers.dev`) and `CAPTURE_TOKEN`, then **Save settings**. These are stored by the Userscripts app, so this is once per device.
+3. The first time, the panel opens on Settings: enter the Worker URL (`https://agent-context-db.<your-subdomain>.workers.dev`) and `CAPTURE_TOKEN`, then **Save settings**. These are stored by the Userscripts app, so this is once per device.
 
 To save: tap **📚 Save**, tap a recent topic or type a new one, tap **Save**. If you select text first, only the selection is saved.
 
@@ -64,7 +64,7 @@ To save: tap **📚 Save**, tap a recent topic or type a new one, tap **Save**. 
 claude.ai → Settings → Connectors → Add custom connector:
 
 - Name: Page Library
-- URL: `https://page-library.<your-subdomain>.workers.dev/mcp`
+- URL: `https://agent-context-db.<your-subdomain>.workers.dev/mcp`
 
 Tap Connect, enter `OWNER_PASSWORD` on the Page Library screen, tap Allow. The connector then works in the Claude apps too.
 
@@ -72,7 +72,7 @@ Tap Connect, enter `OWNER_PASSWORD` on the Page Library screen, tap Allow. The c
 
 Needs a personal Google account (US, 18+, Gemini history on). Google only allows adding custom apps from the web app on a computer; on iPhone, open gemini.google.com in Safari and use **Request Desktop Website** from the `aA` menu.
 
-gemini.google.com → Settings → Connected Apps (under Personal Intelligence if not shown) → Custom apps → Add a custom app → URL `https://page-library.<your-subdomain>.workers.dev/mcp` → Next. Enter `OWNER_PASSWORD` and tap Allow. It then works in the Gemini mobile app as well. ([Google's help page](https://support.google.com/gemini/answer/17209137))
+gemini.google.com → Settings → Connected Apps (under Personal Intelligence if not shown) → Custom apps → Add a custom app → URL `https://agent-context-db.<your-subdomain>.workers.dev/mcp` → Next. Enter `OWNER_PASSWORD` and tap Allow. It then works in the Gemini mobile app as well. ([Google's help page](https://support.google.com/gemini/answer/17209137))
 
 ## Security notes
 
