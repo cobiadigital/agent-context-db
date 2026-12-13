@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "page-library",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "page-library",
+      "database_id": "a8f59235-17d5-451a-bd10-71ea087b8f4b",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "9088c943a1564c7ba019e7857adedada"
+    }
+  ]
+  // Secrets (set in the dashboard, never committed):
+  //   CAPTURE_TOKEN  - bearer token the userscript sends to /api/*
+  //   OWNER_PASSWORD - password asked on the OAuth sign-in screen
+}
