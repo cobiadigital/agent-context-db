@@ -2,6 +2,7 @@ export const MAX_MARKDOWN_BYTES = 1_000_000;
 export const MAX_TOPIC_LENGTH = 100;
 
 export interface TopicRow {
+  id: number;
   name: string;
   page_count: number;
   updated_at: string;
@@ -68,7 +69,7 @@ export async function savePage(
 export async function listTopics(db: D1Database, limit = 500): Promise<TopicRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT t.name, t.updated_at, COUNT(p.id) AS page_count
+      `SELECT t.id, t.name, t.updated_at, COUNT(p.id) AS page_count
        FROM topics t LEFT JOIN pages p ON p.topic_id = t.id
        GROUP BY t.id
        ORDER BY t.updated_at DESC
@@ -143,4 +144,25 @@ export async function getPage(db: D1Database, id: number): Promise<PageRow | nul
     )
     .bind(id)
     .first<PageRow>();
+}
+
+export async function getTopic(db: D1Database, name: string): Promise<{ id: number; name: string } | null> {
+  return db.prepare('SELECT id, name FROM topics WHERE name = ?1').bind(name).first<{ id: number; name: string }>();
+}
+
+export async function getTopicById(db: D1Database, id: number): Promise<{ id: number; name: string } | null> {
+  return db.prepare('SELECT id, name FROM topics WHERE id = ?1').bind(id).first<{ id: number; name: string }>();
+}
+
+/** Every page in a topic with its markdown, newest first. */
+export async function listPagesWithMarkdown(db: D1Database, topicId: number): Promise<PageRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.title, p.url, p.captured_at, p.markdown, t.name AS topic
+       FROM pages p JOIN topics t ON t.id = p.topic_id
+       WHERE p.topic_id = ?1 ORDER BY p.captured_at DESC`,
+    )
+    .bind(topicId)
+    .all<PageRow>();
+  return results;
 }

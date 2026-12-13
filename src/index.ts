@@ -3,6 +3,7 @@ import { handleApi } from './api';
 import { handleAuthorize } from './authorize';
 import type { Env } from './env';
 import { mcpHandler } from './mcp';
+import { handleReadLink } from './readlinks';
 import { json } from './util';
 import { VERSION } from './version';
 
@@ -11,6 +12,7 @@ const defaultHandler: ExportedHandler<Env> = {
     const { pathname } = new URL(request.url);
     if (pathname === '/authorize') return handleAuthorize(request, env);
     if (pathname.startsWith('/api/')) return handleApi(request, env);
+    if (pathname.startsWith('/t/')) return handleReadLink(request, env);
     if (pathname === '/health') return json({ ok: true, name: 'page-library', version: VERSION });
     if (pathname === '/') {
       return new Response(`Page Library ${VERSION}\nMCP endpoint: ${new URL('/mcp', request.url)}\n`, {
